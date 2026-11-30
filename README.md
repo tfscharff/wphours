@@ -21,6 +21,8 @@ runner: `node --test "tests/js/*.test.mjs"` (it calls the PHP CLI to get the plu
 
 ## Changelog
 
+- **1.1.17** (2026-11-30) — The plugin's author is now listed as Thomas Scharff. No change to how
+  the plugin works.
 - **1.1.16** (2026-11-25) — Stricter validation when hours are saved: times after 24:00 (such as
   24:30) and dates that do not exist (such as 2026-02-30) are now rejected. A damaged saved
   schedule now shows the day as closed instead of open with no hours.

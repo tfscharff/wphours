@@ -23,4 +23,4 @@ foreach ( wphf_cases() as $c ) {
 		'php'      => mcw_hours_resolve( $c[1], $c[2] ),
 	);
 }
-echo json_encode( array( 'js' => mcw_hours_resolve_js(), 'cases' => $cases ) );
+echo json_encode( array( 'js' => mcw_hours_resolve_js(), 'limitJs' => mcw_hours_limit_js(), 'cases' => $cases ) );

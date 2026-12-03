@@ -21,6 +21,11 @@ runner: `node --test "tests/js/*.test.mjs"` (it calls the PHP CLI to get the plu
 
 ## Changelog
 
+- **1.3.0** (2026-12-03) — Holidays and special dates can cover several days: each row in the
+  staff editor has a From date and an optional To date, so a winter break is one row instead of
+  one per day. Days already entered one by one show as a single row when they are in a row and
+  say the same thing. Saving now refuses a To date before the From date and asks before one row
+  replaces another's dates. Nothing changes for visitors.
 - **1.2.0** (2026-12-03) — The full hours calendar stops one year ahead: visitors can go forward
   to the same month next year, and the Next button is then switched off. Going back is not
   limited, and staff can still enter hours further ahead in wp-admin.

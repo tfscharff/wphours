@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Library Hours
  * Description:        No-code library hours: staff edit hours under Library Hours in wp-admin and click Save. Show them anywhere with the [library_hours] shortcode. Replaces LibCal hours.
- * Version:           1.2.0
+ * Version:           1.3.0
  * Author:            Thomas Scharff
  * License:           GPL-2.0+
  * Requires at least: 5.6

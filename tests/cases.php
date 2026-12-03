@@ -358,6 +358,8 @@ ob_start();
 mcw_hours_admin_page();
 $h = ob_get_clean();
 ok( false !== strpos( $h, 'window.MCW_ADMIN={"root":"https:\/\/example.test\/wp-json\/mcw-hours\/v1\/hours","nonce":"nonce123"};' ), 'admin page passes config through wp_json_encode' );
+ok( false !== strpos( $h, "\"use strict\";\n" . mcw_hours_exc_js() . "\nvar DAYS=" ), 'admin editor script includes the holiday-date helpers inside its own scope' );
+ok( false !== strpos( $h, 'parseExc(map){var arr=[];mcwExcRuns(map)' ) && false !== strpos( $h, 'mcwExcExpand(excEntries(arr)).map' ), 'admin editor groups stored dates into runs and expands runs back to dates' );
 
 /* ---------------- shared JS resolver and shortcodes ---------------- */
 

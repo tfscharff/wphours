@@ -278,8 +278,11 @@ function mcw_hours_editor_markup() {
   #mcwed .b.sec{background:#fff;color:var(--accent)}
   #mcwed .b.ghost{background:#fff;color:var(--muted);border-color:var(--line)}
   #mcwed .b.tiny{padding:3px 9px;font-size:.8rem;border-radius:5px}
-  #mcwed .exc{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #eee;flex-wrap:wrap}
+  #mcwed .exc{display:flex;align-items:flex-end;gap:8px;padding:8px 0;border-top:1px solid #eee;flex-wrap:wrap}
   #mcwed .exc:first-of-type{border-top:none}
+  #mcwed .exc label{font-size:.82rem;color:var(--muted)}
+  #mcwed .excn{flex-basis:100%;font-size:.82rem;color:var(--muted)}
+  #mcwed .excn.bad{color:#b42318;font-weight:600}
   #mcwed .hint{font-size:.82rem;color:var(--muted);margin:6px 0 0}
   #mcwed .bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px}
   #mcwed .status{font-weight:600}
@@ -319,19 +322,21 @@ function mcw_hours_editor_markup() {
     <h2><span class="step">4</span>Holidays &amp; special dates</h2>
     <div id="mcw-exc"></div>
     <div class="bar"><button type="button" class="b sec" id="mcw-addexc">+ Add a holiday or special date</button></div>
-    <p class="hint">These override the weekly schedule (and any date range) for a single date. Add a note (e.g. "Thanksgiving") to tell visitors why.</p>
+    <p class="hint">These override the weekly schedule (and any date range) for the dates you choose. For one day, enter just the <em>From</em> date. For several days in a row (e.g. a winter break), also enter the last day in <em>To</em>. Add a note (e.g. "Thanksgiving") to tell visitors why.</p>
   </div>
 
   <div class="bar">
     <button type="button" class="b" id="mcw-save">Save &amp; publish</button>
     <button type="button" class="b ghost" id="mcw-reset">Reset hours to standard</button>
-    <span class="status" id="mcw-status"></span>
+    <span class="status" id="mcw-status" role="status" aria-live="polite"></span>
   </div>
 </div>
 
 <script>
 (function(){
 "use strict";
+HTML
+	. "\n" . mcw_hours_exc_js() . "\n" . <<<'HTML'
 var DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 function opts(){var a=[];for(var m=0;m<1440;m+=30){var h=Math.floor(m/60),mm=m%60,ap=h<12?"AM":"PM",hh=h%12;if(hh===0)hh=12;var v=(h<10?"0"+h:h)+":"+(mm<10?"0"+mm:mm);var l=hh+":"+(mm<10?"0"+mm:mm)+" "+ap;if(m===0)l="12:00 AM (midnight)";if(m===720)l="12:00 PM (noon)";a.push({v:v,l:l});}a.push({v:"24:00",l:"Midnight (end of day)"});return a;}
 var T=opts();
@@ -401,30 +406,66 @@ function renderExc(){
   if(exc.length===0){var p=document.createElement("p");p.className="hint";p.textContent="No special dates yet.";w.appendChild(p);}
   exc.forEach(function(ex,i){
     var row=document.createElement("div");row.className="exc";
-    var dt=document.createElement("input");dt.type="date";dt.value=ex.date||"";dt.onchange=function(){ex.date=dt.value;};row.appendChild(dt);
+    var nid="mcw-exc-n-"+i,cnt=document.createElement("span");cnt.id=nid;
+    function upd(){var c=excCheck(ex);cnt.className="excn"+(c.bad?" bad":"");cnt.textContent=c.text;}
+    function dateIn(lab,val){var l=document.createElement("label");l.appendChild(document.createTextNode(lab));l.appendChild(document.createElement("br"));var d=document.createElement("input");d.type="date";d.value=val||"";d.setAttribute("aria-describedby",nid);l.appendChild(d);row.appendChild(l);return d;}
+    var dt=dateIn("From",ex.date),de=dateIn("To (optional)",ex.end);de.min=ex.date||"";
+    dt.onchange=function(){ex.date=dt.value;de.min=dt.value;upd();};
+    de.onchange=function(){ex.end=de.value;upd();};
     var kd=document.createElement("select");[["closed","Closed"],["hours","Special hours"]].forEach(function(o){var e=document.createElement("option");e.value=o[0];e.textContent=o[1];if(ex.kind===o[0])e.selected=true;kd.appendChild(e);});
     kd.onchange=function(){ex.kind=kd.value;if(ex.kind==="hours"&&!ex.open){ex.open="09:00";ex.close="17:00";}renderExc();};row.appendChild(kd);
     if(ex.kind==="hours"){var os=tsel(ex.open||"09:00");os.onchange=function(){ex.open=os.value;};var to=document.createElement("span");to.className="to";to.textContent="to";var cs=tsel(ex.close||"17:00");cs.onchange=function(){ex.close=cs.value;};row.appendChild(os);row.appendChild(to);row.appendChild(cs);}
     var nt=document.createElement("input");nt.type="text";nt.placeholder="Note (e.g. Thanksgiving)";nt.value=ex.note||"";nt.size=16;nt.oninput=function(){ex.note=nt.value;};row.appendChild(nt);
     var rm=document.createElement("button");rm.type="button";rm.className="b ghost tiny";rm.textContent="remove";rm.onclick=function(){cur().exceptions.splice(i,1);renderExc();};row.appendChild(rm);
+    upd();row.appendChild(cnt);
     w.appendChild(row);
   });
 }
 function renderAll(){renderTabs();renderWeek();renderRanges();renderExc();}
-function excMap(arr){var m={};arr.forEach(function(ex){if(!ex.date)return;if(ex.kind==="closed"){m[ex.date]={closed:true};if(ex.note)m[ex.date].note=ex.note;}else{m[ex.date]=[{open:ex.open||"09:00",close:ex.close||"17:00"}];}});return m;}
+// Each editor row covers From..To (To empty = one day); it is stored as one exception per date.
+function excVal(ex){if(ex.kind==="closed"){var v={closed:true};if(ex.note)v.note=ex.note;return v;}return [{open:ex.open||"09:00",close:ex.close||"17:00"}];}
+function excEntries(arr){var e=[];arr.forEach(function(ex){if(ex.date)e.push({from:ex.date,to:ex.end||"",value:excVal(ex)});});return e;}
+function excMap(arr){return mcwExcExpand(excEntries(arr)).map;}
+function excCheck(ex){
+  if(!ex.date&&!ex.end)return {text:"",bad:false};
+  if(!ex.date)return {text:"Enter a From date, or clear To.",bad:true};
+  var r=mcwDateList(ex.date,ex.end);
+  if(r.error==="order")return {text:"The To date is before the From date.",bad:true};
+  if(r.error==="long")return {text:"That is "+r.days+" days. The most you can set at once is 366 days.",bad:true};
+  if(r.error)return {text:"Enter a valid date.",bad:true};
+  if(r.days===1)return {text:"1 day",bad:false};
+  return {text:fmtDate(r.dates[0])+" to "+fmtDate(r.dates[r.days-1])+" · "+r.days+" days",bad:false};
+}
+// Before saving: refuse rows with bad dates, ask before one row replaces dates another row sets,
+// then show the list as it will be stored (sorted, consecutive identical dates as one row).
+function checkExc(){
+  var cals=[["Library Hours",sched.library]];if(sched.guest&&(guestCommitted||target==="guest"))cals.push(["Guest Hours",sched.guest]);
+  var replaced=0;
+  for(var c=0;c<cals.length;c++){var s=cals[c][1];
+    for(var i=0;i<s.exceptions.length;i++){var ex=s.exceptions[i],k=excCheck(ex);
+      if(k.bad){flash("Not saved. Holidays & special dates"+(cals.length>1?" ("+cals[c][0]+")":"")+(ex.date?", "+fmtDate(ex.date):"")+": "+k.text,true);return false;}
+    }
+    replaced+=mcwExcExpand(excEntries(s.exceptions)).replaced;
+  }
+  if(replaced>0&&!confirm((replaced===1?"1 date is":replaced+" dates are")+" already set by another holiday or special date. For "+(replaced===1?"that date":"those dates")+", the entry lower in the list will replace the one above it. Save and replace?")){flash("Not saved. Change the dates that overlap, or save again and choose OK to replace them.",true);return false;}
+  cals.forEach(function(o){o[1].exceptions=parseExc(excMap(o[1].exceptions));});
+  renderExc();
+  return true;
+}
 function schedOut(s){var o={weekly:{},exceptions:excMap(s.exceptions),ranges:[]};for(var d=0;d<7;d++)o.weekly[String(d)]=clone(s.weekly[String(d)]||[]);s.ranges.forEach(function(r){if(!r.start||!r.end)return;var w={};for(var d=0;d<7;d++)w[String(d)]=clone(r.weekly[String(d)]||[]);o.ranges.push({start:r.start,end:r.end,label:r.label||"",weekly:w});});return o;}
 function hasContent(s){for(var d=0;d<7;d++)if((s.weekly[String(d)]||[]).length)return true;return s.ranges.length>0||s.exceptions.length>0;}
 function build(){var lib=schedOut(sched.library);var out={libraryName:meta.libraryName,timezone:meta.timezone,weekly:lib.weekly,exceptions:lib.exceptions,ranges:lib.ranges};if(sched.guest&&guestCommitted&&hasContent(sched.guest))out.guest=schedOut(sched.guest);return out;}
 function doSave(msg){flash("Saving…");fetch(MCW_ADMIN.root,{method:"POST",headers:{"Content-Type":"application/json","X-WP-Nonce":MCW_ADMIN.nonce},body:JSON.stringify(build())}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(){flash(msg||"Saved — it's live on the website. ✓");}).catch(function(){flash("Save failed — please try again or reload the page.",true);});}
-function parseExc(map){var arr=[];if(map)Object.keys(map).sort().forEach(function(dt){var v=map[dt];if(v&&v.closed){arr.push({date:dt,kind:"closed",note:v.note||""});}else if(Array.isArray(v)&&v.length){arr.push({date:dt,kind:"hours",open:v[0].open,close:v[0].close,note:""});}});return arr;}
+function parseExc(map){var arr=[];mcwExcRuns(map).forEach(function(r){var v=r.value,e=r.end===r.start?"":r.end;if(v.closed){arr.push({date:r.start,end:e,kind:"closed",note:v.note||""});}else{arr.push({date:r.start,end:e,kind:"hours",open:v[0].open,close:v[0].close,note:""});}});return arr;}
 function loadSched(c){var s={weekly:{},ranges:[],exceptions:parseExc(c&&c.exceptions)};for(var d=0;d<7;d++)s.weekly[String(d)]=clone((c&&c.weekly&&c.weekly[String(d)])||[]);if(c&&c.ranges&&c.ranges.length)c.ranges.forEach(function(r){var w={};for(var d=0;d<7;d++)w[String(d)]=clone((r.weekly&&r.weekly[String(d)])||[]);s.ranges.push({start:r.start||"",end:r.end||"",label:r.label||"",weekly:w});});return s;}
 function loadCfg(cfg){meta.libraryName=cfg.libraryName||meta.libraryName;meta.timezone=cfg.timezone||meta.timezone;sched.library=loadSched(cfg);sched.guest=(cfg.guest&&typeof cfg.guest==="object")?loadSched(cfg.guest):null;guestCommitted=!!sched.guest;target="library";work=clone(cur().weekly);renderAll();}
 function flash(msg,bad){var s=document.getElementById("mcw-status");s.textContent=msg;s.style.color=bad?"#b42318":"#1a7f37";}
 
-document.getElementById("mcw-addexc").onclick=function(){cur().exceptions.push({date:"",kind:"closed",note:""});renderExc();};
+document.getElementById("mcw-addexc").onclick=function(){cur().exceptions.push({date:"",end:"",kind:"closed",note:""});renderExc();};
 document.getElementById("mcw-reset").onclick=function(){if(confirm("Reset the hours above to the standard schedule?")){work=clone(STD);renderWeek();}};
 document.getElementById("mcw-save").onclick=function(){
   var si=document.getElementById("mcw-r-start"),ei=document.getElementById("mcw-r-end"),s=si.value,e=ei.value;
+  if(!checkExc())return;
   if(s||e){
     if(!s||!e){flash("Enter both a start and end date for the range (or clear both).",true);return;}
     if(e<s){flash("The end date must be on or after the start date.",true);return;}
@@ -492,6 +533,57 @@ function mcwClampMonth(y, m, ty, tm){
   var idx = y*12 + m, max = (ty+1)*12 + tm;
   if(idx > max) idx = max;
   return {y:Math.floor(idx/12), m:idx%12};
+}
+JS;
+}
+
+/**
+ * Editor JS for holidays & special dates that cover several days. Dates are stepped as calendar
+ * dates through Date.UTC (no local time, so daylight-saving changes cannot skip or repeat a day).
+ *   mcwDateList(from, to)   -> {error:""|"invalid"|"order"|"long", days, dates}; To empty = From. Max 366 days.
+ *   mcwExcExpand(entries)   -> {map, replaced}: [{from, to, value}] to the stored per-date map; later entries win.
+ *   mcwExcRuns(map)         -> [{start, end, value}]: consecutive dates with identical content, for display.
+ */
+function mcw_hours_exc_js() {
+	return <<<'JS'
+function mcwDateUtc(s){
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");if(!m)return null;
+  var y=parseInt(m[1],10),mo=parseInt(m[2],10)-1,d=parseInt(m[3],10),t=Date.UTC(y,mo,d),x=new Date(t);
+  if(x.getUTCFullYear()!==y||x.getUTCMonth()!==mo||x.getUTCDate()!==d)return null;
+  return t;
+}
+function mcwDateKey(t){var x=new Date(t),m=x.getUTCMonth()+1,d=x.getUTCDate();return x.getUTCFullYear()+"-"+(m<10?"0"+m:m)+"-"+(d<10?"0"+d:d);}
+function mcwDateList(from, to){
+  var a=mcwDateUtc(from),b=to?mcwDateUtc(to):a;
+  if(a===null||b===null)return {error:"invalid",days:0,dates:[]};
+  var days=Math.round((b-a)/86400000)+1;
+  if(days<1)return {error:"order",days:0,dates:[]};
+  if(days>366)return {error:"long",days:days,dates:[]};
+  var x=new Date(a),y=x.getUTCFullYear(),mo=x.getUTCMonth(),d=x.getUTCDate(),out=[];
+  for(var i=0;i<days;i++)out.push(mcwDateKey(Date.UTC(y,mo,d+i)));
+  return {error:"",days:days,dates:out};
+}
+function mcwExcExpand(entries){
+  var map={},replaced=0;
+  (entries||[]).forEach(function(e){
+    var r=mcwDateList(e.from,e.to);if(r.error)return;
+    r.dates.forEach(function(k){if(map.hasOwnProperty(k))replaced++;map[k]=e.value;});
+  });
+  return {map:map,replaced:replaced};
+}
+function mcwExcSig(v){
+  if(v&&v.closed)return "c|"+(v.note||"");
+  if(Array.isArray(v)&&v.length)return "h|"+v.map(function(b){return (b&&b.open)+"-"+(b&&b.close);}).join(",");
+  return null;
+}
+function mcwExcRuns(map){
+  var out=[],last=null;
+  Object.keys(map||{}).sort().forEach(function(k){
+    var t=mcwDateUtc(k),sig=mcwExcSig(map[k]);if(t===null||sig===null)return;
+    if(last&&last.sig===sig&&mcwDateUtc(last.end)+86400000===t){last.end=k;return;}
+    last={start:k,end:k,sig:sig,value:map[k]};out.push(last);
+  });
+  return out.map(function(r){return {start:r.start,end:r.end,value:r.value};});
 }
 JS;
 }

@@ -21,6 +21,9 @@ runner: `node --test "tests/js/*.test.mjs"` (it calls the PHP CLI to get the plu
 
 ## Changelog
 
+- **1.2.0** (2026-12-03) — The full hours calendar stops one year ahead: visitors can go forward
+  to the same month next year, and the Next button is then switched off. Going back is not
+  limited, and staff can still enter hours further ahead in wp-admin.
 - **1.1.17** (2026-11-30) — The plugin's author is now listed as Thomas Scharff. No change to how
   the plugin works.
 - **1.1.16** (2026-11-25) — Stricter validation when hours are saved: times after 24:00 (such as

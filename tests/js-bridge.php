@@ -2,6 +2,7 @@
 /**
  * Bridge for the JS tests: loads the plugin with minimal stubs and prints JSON with
  *   js     the real resolver source from mcw_hours_resolve_js()
+ *   limitJs / excJs  the calendar limit and the editor's holiday-date helpers
  *   cases  every shared fixture with what the PHP resolver returns for it
  * Run: php tests/js-bridge.php (tests/js/resolver.test.mjs calls it itself).
  */
@@ -23,4 +24,4 @@ foreach ( wphf_cases() as $c ) {
 		'php'      => mcw_hours_resolve( $c[1], $c[2] ),
 	);
 }
-echo json_encode( array( 'js' => mcw_hours_resolve_js(), 'limitJs' => mcw_hours_limit_js(), 'cases' => $cases ) );
+echo json_encode( array( 'js' => mcw_hours_resolve_js(), 'limitJs' => mcw_hours_limit_js(), 'excJs' => mcw_hours_exc_js(), 'cases' => $cases ) );

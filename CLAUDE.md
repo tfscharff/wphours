@@ -34,6 +34,10 @@ WordPress install.
   fixture in `tests/fixtures.php`; the test evaluates that source with `node:vm`. The same fixtures
   are asserted in `tests/cases.php`, so PHP and JS are checked against each other. When you change
   resolution, add the case to `tests/fixtures.php`.
+- The editor's holiday/special-date helpers (`mcw_hours_exc_js()`: `mcwDateList`, `mcwExcExpand`,
+  `mcwExcRuns`) are tested the same way in `tests/js/exc.test.mjs`. The editor shows each run of
+  consecutive identical dates as one From/To row and stores one exception per date, so the stored
+  shape, REST API and front end are unchanged.
 
 ## Architecture
 

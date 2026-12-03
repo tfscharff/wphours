@@ -485,6 +485,17 @@ function mcwSchedule(cfg, which){
 JS;
 }
 
+/** Shared JS: mcwClampMonth(y, m, ty, tm) -> {y, m}. Visitors may not view past the month one year after today's month (ty, tm; m is 0-11). Only the forward side is limited. Month arithmetic is done on y*12+m so December/January carry correctly. */
+function mcw_hours_limit_js() {
+	return <<<'JS'
+function mcwClampMonth(y, m, ty, tm){
+  var idx = y*12 + m, max = (ty+1)*12 + tm;
+  if(idx > max) idx = max;
+  return {y:Math.floor(idx/12), m:idx%12};
+}
+JS;
+}
+
 add_shortcode( 'library_hours', 'mcw_hours_shortcode' );
 
 function mcw_hours_shortcode( $atts ) {
@@ -592,6 +603,7 @@ function mcw_hours_full_markup() {
   .mcw-hf__bar{display:flex;align-items:center;gap:10px;margin-bottom:14px}
   .mcw-hf__nav{border:1px solid var(--line);background:#fff;font:inherit;padding:6px 12px;border-radius:7px;cursor:pointer;color:var(--acc)}
   .mcw-hf__nav:hover{background:#f2f7fc}
+  .mcw-hf__nav:disabled,.mcw-hf__nav:disabled:hover{background:#f4f4f4;color:#595959;border-style:dashed;cursor:not-allowed;opacity:.75}
   .mcw-hf__nav:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   .mcw-hf__month{font-weight:700;font-size:1.2rem;flex:1;text-align:center}
   .mcw-hf__tabs{display:flex;align-items:center;gap:6px;margin-bottom:12px}
@@ -627,17 +639,20 @@ HTML;
 
 function mcw_hours_full_script() {
 	$resolve = mcw_hours_resolve_js();
+	$limit   = mcw_hours_limit_js();
 	return <<<HTML
 <script>
 (function(){
 "use strict";
 $resolve
+$limit
 var mount=document.getElementById("mcw-hours-full");
 if(!mount||!window.MCW_HOURS_FULL)return;
 var CFG=window.MCW_HOURS_FULL, DATA=null, which="regular";
 var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 var DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 var view=new Date(); view.setDate(1);
+function setView(y,m){var t=new Date(),c=mcwClampMonth(y,m,t.getFullYear(),t.getMonth());view=new Date(c.y,c.m,1);}
 var s=new Date();
 var bust=""+s.getUTCFullYear()+(s.getUTCMonth()+1)+s.getUTCDate()+s.getUTCHours();
 var url=CFG.url+(CFG.url.indexOf("?")>-1?"&":"?")+"v="+bust;
@@ -650,7 +665,9 @@ function key(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"
 var FULLDAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 function render(){
   var cfg=DATA, sch=mcwSchedule(cfg,which), hasGuest=!!cfg.guest;
+  setView(view.getFullYear(),view.getMonth());
   var y=view.getFullYear(), mo=view.getMonth();
+  var nowD=new Date(), atMax=(y*12+mo)>=((nowD.getFullYear()+1)*12+nowD.getMonth());
   var last=new Date(y,mo+1,0).getDate(), firstDow=new Date(y,mo,1).getDay(), todayKey=key(new Date());
   var tabs='<div class="mcw-hf__tabs">'
       +(hasGuest?('<button type="button" class="mcw-hf__tab'+(which==="regular"?" is-on":"")+'" data-w="regular">Library hours</button>'
@@ -680,12 +697,12 @@ function render(){
   mount.innerHTML=tabs
     +'<div class="mcw-hf__bar"><button type="button" class="mcw-hf__nav" data-nav="-1" aria-label="Previous month">&lsaquo; Prev</button>'
     +'<div class="mcw-hf__month">'+MONTHS[mo]+' '+y+'</div>'
-    +'<button type="button" class="mcw-hf__nav" data-nav="1" aria-label="Next month">Next &rsaquo;</button></div>'
+    +'<button type="button" class="mcw-hf__nav" data-nav="1" aria-label="Next month"'+(atMax?' disabled':'')+'>Next &rsaquo;</button></div>'
     +'<div class="mcw-hf__scroll"><table class="mcw-cal"><caption>Hours for '+MONTHS[mo]+' '+y+'</caption><thead><tr>'+thead+'</tr></thead><tbody>'+body+'</tbody></table></div>'
     +legend;
-  Array.prototype.forEach.call(mount.querySelectorAll(".mcw-hf__nav"),function(b){b.addEventListener("click",function(){view.setMonth(view.getMonth()+parseInt(b.getAttribute("data-nav"),10));render();});});
+  Array.prototype.forEach.call(mount.querySelectorAll(".mcw-hf__nav"),function(b){b.addEventListener("click",function(){if(b.disabled)return;setView(view.getFullYear(),view.getMonth()+parseInt(b.getAttribute("data-nav"),10));render();});});
   Array.prototype.forEach.call(mount.querySelectorAll(".mcw-hf__tab"),function(b){b.addEventListener("click",function(){which=b.getAttribute("data-w");render();});});
-  var tb=mount.querySelector(".mcw-hf__today");if(tb)tb.addEventListener("click",function(){var t=new Date();view=new Date(t.getFullYear(),t.getMonth(),1);render();});
+  var tb=mount.querySelector(".mcw-hf__today");if(tb)tb.addEventListener("click",function(){var t=new Date();setView(t.getFullYear(),t.getMonth());render();});
 }
 })();
 </script>

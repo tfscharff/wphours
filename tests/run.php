@@ -35,6 +35,7 @@ function get_option( $k, $default = false ) { return array_key_exists( $k, $GLOB
 function update_option( $k, $v, $autoload = null ) { $GLOBALS['wph_options'][ $k ] = $v; return true; }
 function current_user_can( $cap ) { return ! empty( $GLOBALS['wph_caps'][ $cap ] ); }
 function __return_true() { return true; }
+function get_bloginfo( $show = '' ) { return 'name' === $show ? 'Example Site' : ''; }
 function shortcode_atts( $pairs, $atts, $tag = '' ) {
 	$atts = (array) $atts;
 	$out  = array();

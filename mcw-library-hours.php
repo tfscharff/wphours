@@ -19,7 +19,7 @@ define( 'MCW_HOURS_OPTION', 'mcw_library_hours' );
 
 function mcw_hours_default() {
 	return array(
-		'libraryName' => 'Madeleine Clark Wallace Library',
+		'libraryName' => get_bloginfo( 'name' ),
 		'timezone'    => 'America/New_York',
 		'weekly'      => array(
 			'0' => array( array( 'open' => '12:00', 'close' => '24:00' ) ),
@@ -343,7 +343,7 @@ var T=opts();
 function tsel(sel){var s=document.createElement("select");T.forEach(function(o){var e=document.createElement("option");e.value=o.v;e.textContent=o.l;if(o.v===sel)e.selected=true;s.appendChild(e);});return s;}
 function clone(o){return JSON.parse(JSON.stringify(o));}
 var STD={"0":[{open:"12:00",close:"24:00"}],"1":[{open:"08:00",close:"24:00"}],"2":[{open:"08:00",close:"24:00"}],"3":[{open:"08:00",close:"24:00"}],"4":[{open:"08:00",close:"24:00"}],"5":[{open:"08:00",close:"18:00"}],"6":[{open:"10:00",close:"18:00"}]};
-var meta={libraryName:"Madeleine Clark Wallace Library",timezone:"America/New_York"};
+var meta={libraryName:"Library",timezone:"America/New_York"};
 var sched={library:{weekly:clone(STD),ranges:[],exceptions:[]},guest:null};
 var target="library";
 var work=clone(STD);        // the "Set hours" grid (block 2), separate from each schedule's stored everyday weekly

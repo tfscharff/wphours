@@ -54,6 +54,7 @@ foreach ( array( '2028-02-29', '2026-02-28', '2026-12-31', '2026-01-01' ) as $d 
 
 $def = mcw_hours_default();
 ok( array( 'libraryName', 'timezone', 'weekly', 'exceptions' ) === array_keys( $def ), 'default keys' );
+ok( 'Example Site' === $def['libraryName'], 'default libraryName is the site name' );
 ok( 'America/New_York' === $def['timezone'] && array() === $def['exceptions'], 'default timezone and no exceptions' );
 ok( array( 0, 1, 2, 3, 4, 5, 6 ) === array_keys( $def['weekly'] ), 'default weekly has days 0-6 (PHP stores "0".."6" keys as ints)' );
 ok( $def['weekly'] === mcw_hours_sanitize_weekly( $def['weekly'] ), 'default weekly survives its own sanitizer' );
@@ -165,7 +166,7 @@ ok( 'Library' === $s['libraryName'] && wk() === $s['weekly'], 'sanitize: missing
 ok( array( 'libraryName', 'timezone', 'weekly', 'exceptions', 'ranges' ) === array_keys( $s ), 'sanitize: key set without guest' );
 
 $in = array(
-	'libraryName' => '<script>alert(1)</script>Wallace <b>Library</b>',
+	'libraryName' => '<script>alert(1)</script>Example <b>Library</b>',
 	'timezone'    => 'Europe/London',
 	'weekly'      => wk( array( 1 => array( blk( '08:00', '24:00' ) ) ) ),
 	'exceptions'  => array( '2026-12-25' => array( 'closed' => true, 'note' => 'Closed' ), 'nope' => array( 'closed' => true ) ),
@@ -173,7 +174,7 @@ $in = array(
 	'evil'        => 'dropped',
 );
 $s = mcw_hours_sanitize( $in );
-ok( 'alert(1)Wallace Library' === $s['libraryName'], 'sanitize: libraryName HTML tags stripped' );
+ok( 'alert(1)Example Library' === $s['libraryName'], 'sanitize: libraryName HTML tags stripped' );
 ok( 'Europe/London' === $s['timezone'], 'sanitize: valid timezone kept' );
 ok( ! isset( $s['evil'] ), 'sanitize: unknown top-level key dropped' );
 ok( array( '2026-12-25' ) === array_keys( $s['exceptions'] ) && 1 === count( $s['ranges'] ), 'sanitize: exceptions and ranges cleaned' );

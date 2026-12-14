@@ -21,7 +21,7 @@ runner: `node --test "tests/js/*.test.mjs"` (it calls the PHP CLI to get the plu
 
 ## Changelog
 
-- **Unreleased** — The plugin has a new folder and file name (`library-hours/library-hours.php`)
+- **1.4.0** (2026-12-13) — The plugin has a new folder and file name (`library-hours/library-hours.php`)
   and new internal names. To upgrade, upload the new zip under **Plugins → Add New → Upload
   Plugin** and activate it. WordPress installs it beside the earlier copy; on activation the
   earlier copy is switched off automatically and a one-time notice says so. Your saved hours,

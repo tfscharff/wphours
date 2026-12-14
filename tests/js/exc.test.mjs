@@ -1,6 +1,6 @@
-// Tests for the editor's holiday/special-date helpers: mcwDateList (From/To -> dates),
-// mcwExcExpand (editor entries -> stored exceptions map) and mcwExcRuns (stored map -> runs of
-// consecutive identical dates for the editor list). The source comes from mcw_hours_exc_js() via
+// Tests for the editor's holiday/special-date helpers: libhoursDateList (From/To -> dates),
+// libhoursExcExpand (editor entries -> stored exceptions map) and libhoursExcRuns (stored map -> runs of
+// consecutive identical dates for the editor list). The source comes from libhours_exc_js() via
 // tests/js-bridge.php, evaluated with node:vm.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,16 +14,16 @@ process.env.TZ = 'America/New_York';
 const bridge = fileURLToPath(new URL('../js-bridge.php', import.meta.url));
 const { excJs } = JSON.parse(execFileSync(process.env.PHP || 'php', [bridge], { encoding: 'utf8', maxBuffer: 1 << 24 }));
 const ctx = vm.createContext({});
-vm.runInContext(excJs + '\nthis.mcwDateList=mcwDateList;this.mcwExcExpand=mcwExcExpand;this.mcwExcRuns=mcwExcRuns;', ctx);
+vm.runInContext(excJs + '\nthis.libhoursDateList=libhoursDateList;this.libhoursExcExpand=libhoursExcExpand;this.libhoursExcRuns=libhoursExcRuns;', ctx);
 const plain = (v) => JSON.parse(JSON.stringify(v));
-const list = (a, b) => plain(ctx.mcwDateList(a, b));
-const expand = (e) => plain(ctx.mcwExcExpand(e));
-const runs = (m) => plain(ctx.mcwExcRuns(m));
+const list = (a, b) => plain(ctx.libhoursDateList(a, b));
+const expand = (e) => plain(ctx.libhoursExcExpand(e));
+const runs = (m) => plain(ctx.libhoursExcRuns(m));
 
 test('the plugin supplies the helpers', () => {
-	assert.equal(typeof ctx.mcwDateList, 'function');
-	assert.equal(typeof ctx.mcwExcExpand, 'function');
-	assert.equal(typeof ctx.mcwExcRuns, 'function');
+	assert.equal(typeof ctx.libhoursDateList, 'function');
+	assert.equal(typeof ctx.libhoursExcExpand, 'function');
+	assert.equal(typeof ctx.libhoursExcRuns, 'function');
 });
 
 test('single day: To empty or equal to From', () => {

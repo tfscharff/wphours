@@ -1,5 +1,5 @@
-// Tests for mcwClampMonth, the one-year forward limit on the visitor calendar.
-// The source comes from mcw_hours_limit_js() via tests/js-bridge.php, evaluated with node:vm.
+// Tests for libhoursClampMonth, the one-year forward limit on the visitor calendar.
+// The source comes from libhours_limit_js() via tests/js-bridge.php, evaluated with node:vm.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -9,12 +9,12 @@ import vm from 'node:vm';
 const bridge = fileURLToPath(new URL('../js-bridge.php', import.meta.url));
 const { limitJs } = JSON.parse(execFileSync(process.env.PHP || 'php', [bridge], { encoding: 'utf8', maxBuffer: 1 << 24 }));
 const ctx = vm.createContext({});
-vm.runInContext(limitJs + '\nthis.mcwClampMonth=mcwClampMonth;', ctx);
+vm.runInContext(limitJs + '\nthis.libhoursClampMonth=libhoursClampMonth;', ctx);
 // Months are 0-11 like Date#getMonth. Args: view year, view month, today year, today month.
-const clamp = (y, m, ty, tm) => JSON.parse(JSON.stringify(ctx.mcwClampMonth(y, m, ty, tm)));
+const clamp = (y, m, ty, tm) => JSON.parse(JSON.stringify(ctx.libhoursClampMonth(y, m, ty, tm)));
 
-test('the plugin supplies mcwClampMonth', () => {
-	assert.equal(typeof ctx.mcwClampMonth, 'function');
+test('the plugin supplies libhoursClampMonth', () => {
+	assert.equal(typeof ctx.libhoursClampMonth, 'function');
 });
 
 test('the current month and months inside the year are unchanged', () => {

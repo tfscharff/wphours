@@ -1,6 +1,6 @@
-// Tests for the shared JS resolver (mcwResolve / mcwSchedule) that the plugin embeds in its pages.
+// Tests for the shared JS resolver (libhoursResolve / libhoursSchedule) that the plugin embeds in its pages.
 // Run: node --test tests/js/   (needs php on PATH, or set PHP to its full path)
-// The resolver source is not copied here: tests/js-bridge.php prints it from mcw_hours_resolve_js(),
+// The resolver source is not copied here: tests/js-bridge.php prints it from libhours_resolve_js(),
 // and this file evaluates that source with node:vm, so a change to the plugin's JS changes these results.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,17 +12,17 @@ const bridge = fileURLToPath(new URL('../js-bridge.php', import.meta.url));
 const { js, cases } = JSON.parse(execFileSync(process.env.PHP || 'php', [bridge], { encoding: 'utf8', maxBuffer: 1 << 24 }));
 
 const ctx = vm.createContext({});
-vm.runInContext(js + '\nthis.mcwResolve=mcwResolve;this.mcwSchedule=mcwSchedule;', ctx);
+vm.runInContext(js + '\nthis.libhoursResolve=libhoursResolve;this.libhoursSchedule=libhoursSchedule;', ctx);
 // Results are built inside the vm realm; round-trip through JSON so deepEqual compares plain values.
 const plain = v => JSON.parse(JSON.stringify(v));
 const resolve = (sch, date) => {
 	const dow = new Date(date + 'T00:00:00Z').getUTCDay();
-	return plain(ctx.mcwResolve(plain(sch), date, dow));
+	return plain(ctx.libhoursResolve(plain(sch), date, dow));
 };
 
 test('the plugin supplies the resolver functions', () => {
-	assert.equal(typeof ctx.mcwResolve, 'function');
-	assert.equal(typeof ctx.mcwSchedule, 'function');
+	assert.equal(typeof ctx.libhoursResolve, 'function');
+	assert.equal(typeof ctx.libhoursSchedule, 'function');
 });
 
 for (const c of cases) {
@@ -56,26 +56,26 @@ test('malformed weekly values give no blocks, never a string character', () => {
 	assert.deepEqual(resolve({ ranges: [{ start: '2026-10-01', end: '2026-10-31', weekly: { 3: 'junk' } }] }, '2026-10-28').blocks, []);
 });
 
-test('mcwSchedule: library schedule is the top-level weekly, exceptions and ranges', () => {
+test('libhoursSchedule: library schedule is the top-level weekly, exceptions and ranges', () => {
 	const cfg = { weekly: { 3: [B('08:00', '17:00')] }, exceptions: { '2026-10-28': { closed: true, note: 'x' } },
 		guest: { weekly: { 3: [B('10:00', '14:00')] }, exceptions: {}, ranges: [] } };
-	const lib = plain(ctx.mcwSchedule(cfg, 'library'));
+	const lib = plain(ctx.libhoursSchedule(cfg, 'library'));
 	assert.deepEqual(lib.weekly, cfg.weekly);
 	assert.deepEqual(lib.exceptions, cfg.exceptions);
 	assert.deepEqual(lib.ranges, []);
-	assert.deepEqual(plain(ctx.mcwSchedule(cfg)), lib);
+	assert.deepEqual(plain(ctx.libhoursSchedule(cfg)), lib);
 });
 
-test('mcwSchedule: guest schedule resolves independently of the library one', () => {
+test('libhoursSchedule: guest schedule resolves independently of the library one', () => {
 	const cfg = { weekly: { 3: [B('08:00', '24:00')] }, exceptions: { '2026-10-28': { closed: true, note: 'Library only' } }, ranges: [],
 		guest: { weekly: { 3: [B('10:00', '14:00')] }, exceptions: {}, ranges: [] } };
-	assert.deepEqual(resolve(ctx.mcwSchedule(cfg, 'library'), '2026-10-28'), { blocks: [], note: 'Library only' });
-	assert.deepEqual(resolve(ctx.mcwSchedule(cfg, 'guest'), '2026-10-28'), { blocks: [B('10:00', '14:00')], note: '' });
+	assert.deepEqual(resolve(ctx.libhoursSchedule(cfg, 'library'), '2026-10-28'), { blocks: [], note: 'Library only' });
+	assert.deepEqual(resolve(ctx.libhoursSchedule(cfg, 'guest'), '2026-10-28'), { blocks: [B('10:00', '14:00')], note: '' });
 });
 
-test('mcwSchedule: asking for guest without a guest schedule gives the library one', () => {
+test('libhoursSchedule: asking for guest without a guest schedule gives the library one', () => {
 	const cfg = { weekly: { 3: [B('08:00', '17:00')] }, exceptions: {}, ranges: [] };
-	assert.deepEqual(plain(ctx.mcwSchedule(cfg, 'guest')), plain(ctx.mcwSchedule(cfg, 'library')));
+	assert.deepEqual(plain(ctx.libhoursSchedule(cfg, 'guest')), plain(ctx.libhoursSchedule(cfg, 'library')));
 });
 
 test('a reversed block (close before open) is passed through unchanged', () => {

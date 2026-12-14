@@ -21,6 +21,14 @@ runner: `node --test "tests/js/*.test.mjs"` (it calls the PHP CLI to get the plu
 
 ## Changelog
 
+- **Unreleased** — The plugin has a new folder and file name (`library-hours/library-hours.php`)
+  and new internal names. To upgrade, upload the new zip under **Plugins → Add New → Upload
+  Plugin** and activate it. WordPress installs it beside the earlier copy; on activation the
+  earlier copy is switched off automatically and a one-time notice says so. Your saved hours,
+  holidays, date ranges and guest hours carry over, and nothing changes on the page for visitors.
+  You can then delete the earlier copy: it is the Library Hours entry in the Plugins list that is
+  not active. Pages, theme styles and links that use the earlier names keep working.
+
 - **1.3.1** (2026-12-13) — A site that has never saved its hours now gives the WordPress site name as the
   library's name, instead of one particular library's name. Sites that have saved their hours keep
   the name they saved. Nothing changes on the page for visitors.
@@ -47,7 +55,7 @@ runner: `node --test "tests/js/*.test.mjs"` (it calls the PHP CLI to get the plu
   added range instead of the oldest one, so a new range no longer requires deleting old ones to
   take effect. Fixed: the "Set hours" grid no longer silently resets to blank after saving a date
   range, which could cause a second range saved right after to end up with no hours at all
-  (looking like holidays/exceptions weren't being applied). Removed "MCW" branding from
+  (looking like holidays/exceptions weren't being applied). Removed the old prefix from
   user-facing text (plugin name).
 - **1.1.12** (2026-09-02) — Initial commit to this repo.
 

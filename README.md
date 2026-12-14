@@ -28,6 +28,8 @@ runner: `node --test "tests/js/*.test.mjs"` (it calls the PHP CLI to get the plu
   holidays, date ranges and guest hours carry over, and nothing changes on the page for visitors.
   You can then delete the earlier copy: it is the Library Hours entry in the Plugins list that is
   not active. Pages, theme styles and links that use the earlier names keep working.
+  When hours cannot be loaded, the homepage widget and the full calendar now say only that hours
+  are temporarily unavailable; they no longer give a phone number.
 
 - **1.3.1** (2026-12-13) — A site that has never saved its hours now gives the WordPress site name as the
   library's name, instead of one particular library's name. Sites that have saved their hours keep

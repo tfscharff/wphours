@@ -383,6 +383,14 @@ ok( is_string( $h ) && false !== strpos( $h, ' class="libhours-full ' ), 'full s
 ok( false !== strpos( $h, 'window.LIBHOURS_FULL={"url":"https:\/\/example.test\/wp-json\/library-hours\/v1\/hours"};' ), 'full config is wp_json_encode output' );
 ok( false !== strpos( $h, 'function libhoursResolve(' ), 'full script has the resolver interpolated' );
 
+// Error messages when hours cannot be loaded: fixed text, no contact details for any one organisation.
+$w = libhours_widget_script();
+$f = libhours_full_script();
+ok( false !== strpos( $w, '<div class="libhours__note">Library hours are temporarily unavailable.</div>' ), 'widget: error message text is pinned' );
+ok( false !== strpos( $f, '<p class="libhours-full__note">Hours are temporarily unavailable.</p>' ), 'full calendar: error message text is pinned' );
+$all = file_get_contents( dirname( __DIR__ ) . '/library-hours.php' );
+ok( ! preg_match( '/\d{3}[-. )]\s?\d{3}[-. ]\d{4}/', $all ) && ! preg_match( '/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/', $all ) && false === stripos( $all, 'please call' ), 'plugin contains no phone number or email address' );
+
 require __DIR__ . '/upgrade.php';
 
 echo "\n$passes passed, $fails failed\n";

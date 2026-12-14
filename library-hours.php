@@ -655,7 +655,7 @@ var bust=""+s.getUTCFullYear()+(s.getUTCMonth()+1)+s.getUTCDate()+s.getUTCHours(
 var url=CFG.url+(CFG.url.indexOf("?")>-1?"&":"?")+"v="+bust;
 fetch(url,{cache:"no-cache"}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){DATA=d;render();}).catch(function(){
   mount.className="libhours";
-  mount.innerHTML='<div class="libhours__note">Library hours are temporarily unavailable. Please call 508-286-3700.</div>';
+  mount.innerHTML='<div class="libhours__note">Library hours are temporarily unavailable.</div>';
   libhoursCompat(mount);
 });
 function esc(x){return String(x==null?"":x).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -761,7 +761,7 @@ function setView(y,m){var t=new Date(),c=libhoursClampMonth(y,m,t.getFullYear(),
 var s=new Date();
 var bust=""+s.getUTCFullYear()+(s.getUTCMonth()+1)+s.getUTCDate()+s.getUTCHours();
 var url=CFG.url+(CFG.url.indexOf("?")>-1?"&":"?")+"v="+bust;
-fetch(url,{cache:"no-cache"}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){DATA=d;render();}).catch(function(){mount.innerHTML='<p class="libhours-full__note">Hours are temporarily unavailable. Please call 508-286-3700.</p>';libhoursCompat(mount);});
+fetch(url,{cache:"no-cache"}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){DATA=d;render();}).catch(function(){mount.innerHTML='<p class="libhours-full__note">Hours are temporarily unavailable.</p>';libhoursCompat(mount);});
 function esc(x){return String(x==null?"":x).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function toMin(x){var a=x.split(":");return parseInt(a[0],10)*60+parseInt(a[1],10);}
 function fmt(x){var m=toMin(x);if(m===0||m===1440)return"Midnight";if(m===720)return"Noon";var h=Math.floor(m/60),mm=m%60,ap=h<12?"am":"pm";h=h%12;if(h===0)h=12;return h+(mm?":"+(mm<10?"0"+mm:mm):"")+ap;}
